@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Images to PDF Online Free — Convert JPG &amp; PNG to PDF | VQ PDF Tools</title>
+<meta name="description" content="Convert JPG and PNG images to PDF online for free. Combine photos into one PDF document. Files never leave your device — no upload, no sign-up.">
+<meta name="google-adsense-account" content="ca-pub-2902639928261996">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2902639928261996" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="assets/style.css">
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="assets/common.js"></script>
+</head>
+<body>
+<header class="site"><a class="brand" href="./">VQ <span>PDF Tools</span></a>
+<nav><a href="./">All tools</a><a href="pdf-to-images.html">PDF to Images</a><a href="merge-pdf.html">Merge</a><a href="compress-pdf.html">Compress</a></nav></header>
+<h1>Images to PDF</h1>
+<p class="sub">Turn JPG and PNG photos into a single PDF — one image per page, fitted to A4. Great for scanned documents and photo sets.</p>
+<div class="privacy"><b>🔒 Private:</b> files never leave your device — conversion happens 100% in your browser.</div>
+<div class="drop" id="drop">Drag images here, or <input type="file" id="files" accept="image/jpeg,image/png" multiple> — or <input type="file" id="camera" accept="image/*" capture="environment"> scan with your phone camera</div>
+<ul class="filelist" id="filelist"></ul>
+<label>Page size
+<select id="size"><option value="a4">A4 (portrait)</option><option value="letter">Letter (portrait)</option><option value="fit">Fit to image (no fixed page)</option></select></label>
+<button id="go" disabled>Convert to PDF</button>
+<p id="status"></p>
+<div class="adslot"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-2902639928261996" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></div>
+<h2>How to convert images to PDF</h2>
+<p>Add your JPG or PNG files, reorder them with the ↑ ↓ buttons, and click <b>Convert to PDF</b>. Each image becomes one page, scaled to fit without stretching. Use it to turn phone photos of documents into a single PDF for email or a portal upload, or to collect photos into a printable file.</p>
+<div class="faq"><h2>FAQ</h2>
+<details><summary>Which image formats work?</summary><p>JPG/JPEG and PNG. Other formats (WebP, GIF, BMP) are not supported — convert them to JPG or PNG first.</p></details>
+<details><summary>Are images resized or compressed?</summary><p>Images are embedded at their original pixels and scaled to fit the page — no quality is lost in conversion.</p></details>
+</div>
+<footer>Free tool by <a href="https://visionquantech.com/">VisionQuantech</a> · <a href="./">All PDF tools</a></footer>
+<script>
+let picked=[];
+const drop=el('drop'),fi=el('files');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');addFiles(e.dataTransfer.files);});
+fi.addEventListener('change',()=>addFiles(fi.files));
+el('camera').addEventListener('change',e=>addFiles(e.target.files));
+function addFiles(list){for(const f of list){if(/^image\/(jpeg|png)$/.test(f.type))picked.push(f);}render();}
+function render(){
+  el('filelist').innerHTML=picked.map((f,i)=>'<li><span>'+esc(f.name)+' ('+fmtBytes(f.size)+')</span><span class="mv"><button onclick="mv('+i+',-1)">↑</button><button onclick="mv('+i+',1)">↓</button><button onclick="rm('+i+')">✕</button></span></li>').join('');
+  el('go').disabled=picked.length<1;
+}
+window.mv=(i,d)=>{const j=i+d;if(j<0||j>=picked.length)return;const t=picked[i];picked[i]=picked[j];picked[j]=t;render();};
+window.rm=i=>{picked.splice(i,1);render();};
+el('go').addEventListener('click',async()=>{
+  try{
+    setStatus('Converting '+picked.length+' image(s)…');
+    const {PDFDocument,PageSizes}=PDFLib;
+    const out=await PDFDocument.create();
+    const sizeSel=el('size').value;
+    for(const f of picked){
+      const bytes=await readBuf(f);
+      let img;
+      if(f.type==='image/png')img=await out.embedPng(bytes);
+      else img=await out.embedJpg(bytes);
+      const dims=img.scale(1);
+      let page;
+      if(sizeSel==='fit'){page=out.addPage([dims.width,dims.height]);page.drawImage(img,{x:0,y:0,width:dims.width,height:dims.height});}
+      else{
+        const ps=sizeSel==='letter'?PageSizes.Letter:PageSizes.A4;
+        page=out.addPage(ps);
+        const s=Math.min(ps[0]/dims.width,ps[1]/dims.height);
+        const w=dims.width*s,h=dims.height*s;
+        page.drawImage(img,{x:(ps[0]-w)/2,y:(ps[1]-h)/2,width:w,height:h});
+      }
+    }
+    const saved=await out.save();
+    download(saved,'images.pdf','application/pdf');
+    setStatus('Done — PDF downloaded ('+fmtBytes(saved.length)+', '+out.getPageCount()+' pages).',false,true);
+  }catch(e){setStatus('Error: '+e.message,true);}
+});
+</script>
+</body>
+</html>
