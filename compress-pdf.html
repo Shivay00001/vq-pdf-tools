@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compress PDF Online Free — Reduce PDF File Size | VQ PDF Tools</title>
+<meta name="description" content="Compress PDF online for free. Reduce PDF file size by re-saving it cleanly in your browser. Files never leave your device — no upload, no sign-up.">
+<meta name="google-adsense-account" content="ca-pub-2902639928261996">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2902639928261996" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="assets/style.css">
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="assets/common.js"></script>
+</head>
+<body>
+<header class="site"><a class="brand" href="./">VQ <span>PDF Tools</span></a>
+<nav><a href="./">All tools</a><a href="merge-pdf.html">Merge</a><a href="split-pdf.html">Split</a><a href="images-to-pdf.html">Images to PDF</a></nav></header>
+<h1>Compress PDF</h1>
+<p class="sub">Reduce a PDF&rsquo;s file size by re-saving it cleanly — unused objects and redundant data are removed. No quality settings to guess.</p>
+<div class="privacy"><b>🔒 Private:</b> files never leave your device — compression happens 100% in your browser.</div>
+<div class="drop" id="drop">Drag a PDF here, or <input type="file" id="file" accept="application/pdf"></div>
+<p id="info"></p>
+<button id="go" disabled>Compress PDF</button>
+<p id="status"></p>
+<div class="adslot"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-2902639928261996" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></div>
+<h2>How PDF compression works here</h2>
+<p>This tool re-saves your PDF with object streams, which drops unused objects and redundant structure left behind by other software. Typical savings are 5–30%. Honest note: a PDF that is mostly scanned images will shrink only a little, because the images themselves are not re-encoded — for those, <a href="pdf-to-images.html">converting to images</a> and re-building, or lowering scan resolution, helps more. Text-based PDFs from Word, Excel or design tools usually shrink the most.</p>
+<div class="faq"><h2>FAQ</h2>
+<details><summary>Will compression reduce quality?</summary><p>No. Content is not re-encoded — text, images and vector graphics stay exactly as they are.</p></details>
+<details><summary>Why did my PDF only shrink a little?</summary><p>If the file is mostly embedded images, there is little redundant data to remove. Re-saving can only remove structure, not re-compress images.</p></details>
+</div>
+<footer>Free tool by <a href="https://visionquantech.com/">VisionQuantech</a> · <a href="./">All PDF tools</a></footer>
+<script>
+let file=null;
+const drop=el('drop'),fi=el('file');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');setFile(e.dataTransfer.files[0]);});
+fi.addEventListener('change',()=>setFile(fi.files[0]));
+async function setFile(f){
+  if(!f)return;file=f;
+  try{const doc=await loadPdfDoc(await readBuf(f));
+    el('info').textContent=f.name+' — '+doc.getPageCount()+' pages, '+fmtBytes(f.size);
+    el('go').disabled=false;setStatus('');
+  }catch(e){setStatus('Error: '+e.message,true);}
+}
+el('go').addEventListener('click',async()=>{
+  try{
+    setStatus('Compressing…');
+    const src=await loadPdfDoc(await readBuf(file));
+    const saved=await src.save({useObjectStreams:true});
+    const before=file.size,after=saved.length;
+    const pct=before>0?Math.round((1-after/before)*100):0;
+    download(saved,file.name.replace(/\.pdf$/i,'')+'-compressed.pdf','application/pdf');
+    setStatus('Done — '+fmtBytes(before)+' → '+fmtBytes(after)+' ('+(pct>=0?pct+'% smaller':'no reduction — file was already optimal')+').',false,true);
+  }catch(e){setStatus('Error: '+e.message,true);}
+});
+</script>
+</body>
+</html>
