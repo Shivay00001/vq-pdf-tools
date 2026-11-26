@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delete Pages from PDF Online Free — Remove Unwanted Pages | VQ PDF Tools</title>
+<meta name="description" content="Delete pages from a PDF online for free. Remove blank, duplicate or unwanted pages in seconds. Files never leave your device — no upload, no sign-up.">
+<meta name="google-adsense-account" content="ca-pub-2902639928261996">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2902639928261996" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="assets/style.css">
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="assets/common.js"></script>
+</head>
+<body>
+<header class="site"><a class="brand" href="./">VQ <span>PDF Tools</span></a>
+<nav><a href="./">All tools</a><a href="split-pdf.html">Split</a><a href="rotate-pdf.html">Rotate</a><a href="merge-pdf.html">Merge</a></nav></header>
+<h1>Delete Pages from PDF</h1>
+<p class="sub">Remove blank pages, duplicates or pages you don&rsquo;t need — the rest of the document stays exactly as it was.</p>
+<div class="privacy"><b>🔒 Private:</b> files never leave your device — deletion happens 100% in your browser.</div>
+<div class="drop" id="drop">Drag a PDF here, or <input type="file" id="file" accept="application/pdf"></div>
+<p id="info"></p>
+<label>Pages to delete <small>(e.g. 3, 7-9 — pages are 1-based)</small>
+<input type="text" id="pages" placeholder="3, 7-9"></label>
+<button id="go" disabled>Delete Pages</button>
+<p id="status"></p>
+<div class="adslot"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-2902639928261996" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></div>
+<h2>How to delete pages from a PDF</h2>
+<p>Upload the PDF and list the pages to remove, for example <code>3, 7-9</code>. The remaining pages keep their original order and quality. It is the quickest way to strip a cover page, a blank page or an outdated section before sending a file on.</p>
+<div class="faq"><h2>FAQ</h2>
+<details><summary>Can I delete all but one page?</summary><p>Yes — list every page except the one to keep. Or use the <a href="split-pdf.html">Split PDF</a> tool with a single-page range.</p></details>
+<details><summary>Does it change the other pages?</summary><p>No. Remaining pages are copied exactly, with no re-compression.</p></details>
+</div>
+<footer>Free tool by <a href="https://visionquantech.com/">VisionQuantech</a> · <a href="./">All PDF tools</a></footer>
+<script>
+let file=null,pageCount=0;
+const drop=el('drop'),fi=el('file');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');setFile(e.dataTransfer.files[0]);});
+fi.addEventListener('change',()=>setFile(fi.files[0]));
+async function setFile(f){
+  if(!f)return;file=f;
+  try{const doc=await loadPdfDoc(await readBuf(f));pageCount=doc.getPageCount();
+    el('info').textContent=f.name+' — '+pageCount+' pages, '+fmtBytes(f.size);
+    el('go').disabled=false;setStatus('');
+  }catch(e){setStatus('Error: '+e.message,true);}
+}
+el('go').addEventListener('click',async()=>{
+  try{
+    const spec=el('pages').value.trim();
+    if(!spec)throw new Error('Enter the pages to delete, e.g. 3, 7-9');
+    const del=parseRanges(spec,pageCount);
+    if(del.length>=pageCount)throw new Error('You cannot delete every page — keep at least one.');
+    setStatus('Deleting '+del.length+' page(s)…');
+    const doc=await loadPdfDoc(await readBuf(file));
+    const keep=[];
+    for(let i=0;i<pageCount;i++)if(!del.includes(i))keep.push(i);
+    const out=await PDFLib.PDFDocument.create();
+    const pages=await out.copyPages(doc,keep);
+    pages.forEach(p=>out.addPage(p));
+    const saved=await out.save();
+    download(saved,file.name.replace(/\.pdf$/i,'')+'-pages-removed.pdf','application/pdf');
+    setStatus('Done — removed '+del.length+' page(s); '+out.getPageCount()+' pages left, downloaded.',false,true);
+  }catch(e){setStatus('Error: '+e.message,true);}
+});
+</script>
+</body>
+</html>
