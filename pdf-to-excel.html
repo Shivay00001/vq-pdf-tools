@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF to Excel Online Free — Convert PDF to CSV/Spreadsheet | VQ PDF Tools</title>
+<meta name="description" content="Convert PDF to Excel online for free. Get a .csv spreadsheet from your PDF's text in the browser. Files never leave your device — no upload, no sign-up.">
+<meta name="google-adsense-account" content="ca-pub-2902639928261996">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2902639928261996" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/common.js"></script>
+</head>
+<body>
+<header class="site"><a class="brand" href="./">VQ <span>PDF Tools</span></a>
+<nav><a href="./">All tools</a><a href="pdf-to-word.html">PDF to Word</a><a href="extract-text.html">Extract Text</a><a href="office-to-pdf.html">Office to PDF</a></nav></header>
+<h1>PDF to Excel</h1>
+<p class="sub">Convert a PDF into a spreadsheet (.csv) that opens in Excel or Google Sheets — one text line per row.</p>
+<div class="privacy"><b>🔒 Private:</b> files never leave your device — conversion happens 100% in your browser.</div>
+<div class="drop" id="drop">Drag a PDF here, or <input type="file" id="file" accept="application/pdf"></div>
+<p id="info"></p>
+<label>Column split
+<select id="split"><option value="gap">Split on wide gaps (table-like rows)</option><option value="line">One column per line (no split)</option></select></label>
+<button id="go" disabled>Convert to Excel (.csv)</button>
+<p id="status"></p>
+<div class="adslot"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-2902639928261996" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></div>
+<h2>How PDF to Excel works here</h2>
+<p>The tool reads the PDF&rsquo;s text and writes it as a .csv file — each line becomes a row, and wide gaps split into columns. Honest limit: this is a <b>text-based conversion, not true table detection</b>. Clean tables with clear spacing come out well; complex multi-column layouts and merged cells will need manual cleanup in Excel. Scanned image-only PDFs have no text to convert. For invoices and statements with tidy rows, it saves real typing time.</p>
+<div class="faq"><h2>FAQ</h2>
+<details><summary>Is the output a real .xlsx file?</summary><p>It is a .csv file, which Excel and Google Sheets open directly. Save as .xlsx from inside Excel if you need that format.</p></details>
+<details><summary>Why are my columns mixed up?</summary><p>PDFs do not store tables — only positioned text. The tool guesses columns from gaps; messy layouts need a quick manual fix in Excel.</p></details>
+</div>
+<footer>Free tool by <a href="https://visionquantech.com/">VisionQuantech</a> · <a href="./">All PDF tools</a></footer>
+<script type="module">
+import * as pdfjs from './vendor/pdfjs/pdf.min.mjs';
+pdfjs.GlobalWorkerOptions.workerSrc='./vendor/pdfjs/pdf.worker.min.mjs';
+let file=null;
+const drop=el('drop'),fi=el('file');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');setFile(e.dataTransfer.files[0]);});
+fi.addEventListener('change',()=>setFile(fi.files[0]));
+function setFile(f){if(!f)return;file=f;el('info').textContent=f.name+' — '+fmtBytes(f.size);el('go').disabled=false;setStatus('');}
+function csvCell(s){s=String(s).replace(/"/g,'""');return /[",\n]/.test(s)?'"'+s+'"':s;}
+el('go').addEventListener('click',async()=>{
+  try{
+    setStatus('Reading PDF…');
+    const data=await readBuf(file);
+    const doc=await pdfjs.getDocument({data}).promise;
+    const rows=[];
+    const splitGaps=el('split').value==='gap';
+    for(let i=1;i<=doc.numPages;i++){
+      const tc=await (await doc.getPage(i)).getTextContent();
+      // group items into lines by y position
+      const lines=new Map();
+      for(const it of tc.items){
+        const y=Math.round(it.transform[5]);
+        if(!lines.has(y))lines.set(y,[]);
+        lines.get(y).push(it);
+      }
+      const ys=[...lines.keys()].sort((a,b)=>b-a);
+      for(const y of ys){
+        const items=lines.get(y).sort((a,b)=>a.transform[4]-b.transform[4]);
+        const line=items.map(it=>it.str).join(' ');
+        if(!line.trim())continue;
+        const cells=splitGaps?line.split(/\s{2,}|\t/).map(s=>s.trim()).filter(Boolean):[line.trim()];
+        rows.push(cells.map(csvCell).join(','));
+      }
+      rows.push(''); // blank row between pages
+      setStatus('Reading page '+i+' of '+doc.numPages+'…');
+    }
+    const csv=rows.join('\n');
+    download(new Blob([csv],{type:'text/csv'}),file.name.replace(/\.pdf$/i,'')+'.csv','text/csv');
+    setStatus('Done — '+doc.numPages+' page(s) → '+rows.length+' rows in .csv (text-based conversion; check columns in Excel).',false,true);
+  }catch(e){setStatus('Error: '+e.message,true);}
+});
+</script>
+</body>
+</html>
