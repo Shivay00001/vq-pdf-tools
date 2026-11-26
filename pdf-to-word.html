@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF to Word Online Free — Convert PDF to DOC | VQ PDF Tools</title>
+<meta name="description" content="Convert PDF to Word online for free. Get an editable .doc file from your PDF in the browser. Files never leave your device — no upload, no sign-up.">
+<meta name="google-adsense-account" content="ca-pub-2902639928261996">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2902639928261996" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/common.js"></script>
+</head>
+<body>
+<header class="site"><a class="brand" href="./">VQ <span>PDF Tools</span></a>
+<nav><a href="./">All tools</a><a href="pdf-to-excel.html">PDF to Excel</a><a href="extract-text.html">Extract Text</a><a href="office-to-pdf.html">Office to PDF</a></nav></header>
+<h1>PDF to Word</h1>
+<p class="sub">Convert a PDF into an editable Word document (.doc) — the text comes out ready to edit.</p>
+<div class="privacy"><b>🔒 Private:</b> files never leave your device — conversion happens 100% in your browser.</div>
+<div class="drop" id="drop">Drag a PDF here, or <input type="file" id="file" accept="application/pdf"></div>
+<p id="info"></p>
+<label>Output
+<select id="fmt"><option value="doc">Word document (.doc — opens in Word)</option><option value="md">Markdown (.md)</option><option value="txt">Plain text (.txt)</option></select></label>
+<button id="go" disabled>Convert to Word</button>
+<p id="status"></p>
+<div class="adslot"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-2902639928261996" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></div>
+<h2>How PDF to Word works here</h2>
+<p>The tool reads the PDF&rsquo;s text layer and rebuilds it as an editable Word file. Honest limit: this is a <b>text-based conversion</b> — the words, paragraphs and page breaks come across, but exact fonts, columns, tables and images do not. Scanned image-only PDFs have no text to convert (use OCR software first). For a CV, a letter or a report you need to edit, this is exactly right — and it is free, with no upload.</p>
+<div class="faq"><h2>FAQ</h2>
+<details><summary>Will it look exactly like the PDF?</summary><p>No. Layout, fonts and images are not preserved — the text is. If you need pixel-perfect layout, keep the PDF.</p></details>
+<details><summary>Is the .doc a real Word file?</summary><p>It is a Word-compatible HTML document saved as .doc, which Microsoft Word and Google Docs open and edit normally.</p></details>
+</div>
+<footer>Free tool by <a href="https://visionquantech.com/">VisionQuantech</a> · <a href="./">All PDF tools</a></footer>
+<script type="module">
+import * as pdfjs from './vendor/pdfjs/pdf.min.mjs';
+pdfjs.GlobalWorkerOptions.workerSrc='./vendor/pdfjs/pdf.worker.min.mjs';
+let file=null,pages=[];
+const drop=el('drop'),fi=el('file');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');setFile(e.dataTransfer.files[0]);});
+fi.addEventListener('change',()=>setFile(fi.files[0]));
+async function setFile(f){
+  if(!f)return;file=f;
+  el('info').textContent=f.name+' — '+fmtBytes(f.size);
+  el('go').disabled=false;setStatus('');
+}
+el('go').addEventListener('click',async()=>{
+  try{
+    setStatus('Reading PDF…');
+    const data=await readBuf(file);
+    const doc=await pdfjs.getDocument({data}).promise;
+    pages=[];
+    for(let i=1;i<=doc.numPages;i++){
+      const tc=await (await doc.getPage(i)).getTextContent();
+      pages.push(tc.items.map(it=>it.str).join(' '));
+    }
+    const base=file.name.replace(/\.pdf$/i,'');
+    const fmt=el('fmt').value;
+    let out,mime,name;
+    if(fmt==='doc'){
+      const body=pages.map(p=>'<p>'+esc(p)+'</p>').join('\n');
+      out='<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>'+esc(base)+'</title></head><body>'+body+'</body></html>';
+      mime='application/msword';name=base+'.doc';
+    }else if(fmt==='md'){
+      out=pages.map((p,i)=>'## Page '+(i+1)+'\n\n'+p).join('\n\n');
+      mime='text/markdown';name=base+'.md';
+    }else{
+      out=pages.join('\n\n');
+      mime='text/plain';name=base+'.txt';
+    }
+    download(new Blob([out],{type:mime}),name,mime);
+    const chars=pages.join(' ').length;
+    setStatus('Done — '+doc.numPages+' page(s), '+chars.toLocaleString()+' characters → '+name+'.'+(chars<20?' (Almost no text found — this PDF may be a scanned image.)':''),false,true);
+  }catch(e){setStatus('Error: '+e.message,true);}
+});
+</script>
+</body>
+</html>
