@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF to PDF/A Online Free — Archival PDF Copy | VQ PDF Tools</title>
+<meta name="description" content="Convert a PDF to an archival PDF/A-style copy online for free. Embeds document metadata for long-term storage. Files never leave your device — no upload, no sign-up.">
+<meta name="google-adsense-account" content="ca-pub-2902639928261996">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2902639928261996" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="assets/style.css">
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="assets/common.js"></script>
+</head>
+<body>
+<header class="site"><a class="brand" href="./">VQ <span>PDF Tools</span></a>
+<nav><a href="./">All tools</a><a href="repair-pdf.html">Repair</a><a href="compress-pdf.html">Compress</a><a href="merge-pdf.html">Merge</a></nav></header>
+<h1>PDF to PDF/A (Archival Copy)</h1>
+<p class="sub">Make a long-term archival copy of a PDF: full document metadata embedded, clean rebuilt structure.</p>
+<div class="privacy"><b>🔒 Private:</b> files never leave your device — conversion happens 100% in your browser.</div>
+<div class="drop" id="drop">Drag a PDF here, or <input type="file" id="file" accept="application/pdf"></div>
+<p id="info"></p>
+<label>Document title <input type="text" id="title" placeholder="e.g. Service Agreement 2026"></label>
+<label>Author <input type="text" id="author" placeholder="e.g. VisionQuantech Pvt Ltd"></label>
+<label>Subject / keywords <input type="text" id="subject" placeholder="e.g. contract, 2026"></label>
+<button id="go" disabled>Make Archival Copy</button>
+<p id="status"></p>
+<div class="adslot"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-2902639928261996" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></div>
+<h2>What this does — and its honest limit</h2>
+<p>The tool rebuilds your PDF with complete metadata (title, author, subject, keywords, creation date) and a clean structure, which is the practical core of long-term archiving. <b>Honest limit: this is a best-effort archival copy, not certified PDF/A.</b> True PDF/A conformance needs embedded fonts, an OutputIntent colour profile and XMP metadata validated by a checker — that cannot be done in a browser. If a court, archive or regulator demands certified PDF/A, use a desktop validator (e.g. veraPDF). For your own long-term records, this copy is the right practical step.</p>
+<div class="faq"><h2>FAQ</h2>
+<details><summary>Is the output a real PDF/A file?</summary><p>No — it is a best-effort archival copy with full metadata. Certified PDF/A requires font embedding and colour-profile work no browser tool can do.</p></details>
+<details><summary>Does it change the pages?</summary><p>No. Pages are copied exactly; only metadata and file structure change.</p></details>
+</div>
+<footer>Free tool by <a href="https://visionquantech.com/">VisionQuantech</a> · <a href="./">All PDF tools</a></footer>
+<script>
+let file=null;
+const drop=el('drop'),fi=el('file');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');setFile(e.dataTransfer.files[0]);});
+fi.addEventListener('change',()=>setFile(fi.files[0]));
+async function setFile(f){
+  if(!f)return;file=f;
+  try{const doc=await loadPdfDoc(await readBuf(f));
+    el('info').textContent=f.name+' — '+doc.getPageCount()+' pages, '+fmtBytes(f.size);
+    el('go').disabled=false;setStatus('');
+  }catch(e){setStatus('Error: '+e.message,true);}
+}
+el('go').addEventListener('click',async()=>{
+  try{
+    setStatus('Building archival copy…');
+    const src=await loadPdfDoc(await readBuf(file));
+    const out=await PDFLib.PDFDocument.create();
+    const pages=await out.copyPages(src,src.getPageIndices());
+    pages.forEach(p=>out.addPage(p));
+    out.setTitle(el('title').value.trim()||file.name.replace(/\.pdf$/i,''));
+    out.setAuthor(el('author').value.trim()||'');
+    out.setSubject(el('subject').value.trim()||'');
+    out.setKeywords(el('subject').value.trim().split(',').map(s=>s.trim()).filter(Boolean));
+    out.setProducer('VQ PDF Tools — archival copy');
+    out.setCreator('VQ PDF Tools');
+    out.setCreationDate(new Date());
+    out.setModificationDate(new Date());
+    const saved=await out.save({useObjectStreams:true});
+    download(saved,file.name.replace(/\.pdf$/i,'')+'-archival.pdf','application/pdf');
+    setStatus('Done — archival copy downloaded ('+out.getPageCount()+' pages, metadata embedded). Note: best-effort copy, not certified PDF/A.',false,true);
+  }catch(e){setStatus('Error: '+e.message,true);}
+});
+</script>
+</body>
+</html>
