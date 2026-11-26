@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Office to PDF Online Free — Convert Word, Excel, PowerPoint &amp; Text to PDF | VQ PDF Tools</title>
+<meta name="description" content="Convert Word, Excel, PowerPoint and text files to PDF online for free — .docx, .xlsx, .pptx, .txt, .md, .csv to PDF in your browser. Files never leave your device.">
+<meta name="google-adsense-account" content="ca-pub-2902639928261996">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2902639928261996" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="assets/style.css">
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="vendor/mammoth.min.js"></script>
+<script src="vendor/xlsx.min.js"></script>
+<script src="vendor/jszip.min.js"></script>
+<script src="assets/common.js"></script>
+</head>
+<body>
+<header class="site"><a class="brand" href="./">VQ <span>PDF Tools</span></a>
+<nav><a href="./">All tools</a><a href="images-to-pdf.html">Images to PDF</a><a href="pdf-to-word.html">PDF to Word</a><a href="pdf-to-excel.html">PDF to Excel</a></nav></header>
+<h1>Office to PDF</h1>
+<p class="sub">Convert Word (.docx), Excel (.xlsx), PowerPoint (.pptx) and text files (.txt, .md, .csv) into a PDF.</p>
+<div class="privacy"><b>🔒 Private:</b> files never leave your device — conversion happens 100% in your browser.</div>
+<div class="drop" id="drop">Drag a file here, or <input type="file" id="file" accept=".docx,.xlsx,.pptx,.txt,.md,.csv"></div>
+<p id="info"></p>
+<button id="go" disabled>Convert to PDF</button>
+<p id="status"></p>
+<div class="adslot"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-2902639928261996" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></div>
+<h2>How Office to PDF works here</h2>
+<p>The tool reads your file&rsquo;s text and lays it out as a clean A4 PDF. Honest limit: this is a <b>text-based conversion</b> — the words and structure come across, but exact Word formatting, Excel formulas/charts and PowerPoint designs do not. .docx keeps paragraphs and headings; .xlsx keeps one sheet per section; .pptx keeps one slide per page with its text. For a readable, shareable PDF of a document, it is exactly right — and free, with no upload.</p>
+<div class="faq"><h2>FAQ</h2>
+<details><summary>Will my Word formatting survive?</summary><p>Text, paragraphs and headings survive; fonts, colours, tables and images do not. For pixel-perfect conversion, use Word&rsquo;s own Save as PDF.</p></details>
+<details><summary>What about old .doc / .xls / .ppt files?</summary><p>Only the modern formats work here (.docx, .xlsx, .pptx). Save old files in the new format first (File → Save As in Office).</p></details>
+</div>
+<footer>Free tool by <a href="https://visionquantech.com/">VisionQuantech</a> · <a href="./">All PDF tools</a></footer>
+<script>
+let file=null;
+const drop=el('drop'),fi=el('file');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');setFile(e.dataTransfer.files[0]);});
+fi.addEventListener('change',()=>setFile(fi.files[0]));
+function setFile(f){if(!f)return;file=f;el('info').textContent=f.name+' — '+fmtBytes(f.size);el('go').disabled=false;setStatus('');}
+function stripHtml(html){const d=document.createElement('div');d.innerHTML=html;return d.textContent||'';}
+async function textFromPptx(buf){
+  const zip=await JSZip.loadAsync(buf);
+  const slideNames=Object.keys(zip.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort();
+  if(!slideNames.length)throw new Error('No slides found in this .pptx file.');
+  const out=[];
+  for(const name of slideNames){
+    const xml=await zip.file(name).async('string');
+    const texts=[...xml.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(m=>m[1]);
+    out.push({title:'Slide '+(out.length+1),text:texts.join(' ')});
+  }
+  return out;
+}
+async function buildPdf(sections){
+  const {PDFDocument,StandardFonts,PageSizes}=PDFLib;
+  const doc=await PDFDocument.create();
+  const font=await doc.embedFont(StandardFonts.Helvetica);
+  const bold=await doc.embedFont(StandardFonts.HelveticaBold);
+  const W=PageSizes.A4[0],H=PageSizes.A4[1],M=56,LS=16;
+  let page=doc.addPage(PageSizes.A4),y=H-M;
+  function wrap(text,size,f){
+    const words=text.split(/\s+/).filter(Boolean);let line='';
+    const lines=[];
+    for(const w of words){
+      const t=line?line+' '+w:w;
+      if(f.widthOfTextAtSize(t,size)>W-2*M){lines.push(line);line=w;}
+      else line=t;
+    }
+    if(line)lines.push(line);
+    return lines;
+  }
+  function ensure(n){if(y-n<50){page=doc.addPage(PageSizes.A4);y=H-M;}}
+  for(const s of sections){
+    if(s.title){ensure(24);page.drawText(s.title,{x:M,y,size:15,font:bold});y-=24;}
+    for(const para of String(s.text).split('\n')){
+      if(!para.trim()){y-=8;continue;}
+      for(const ln of wrap(para,11,font)){ensure(LS);page.drawText(ln,{x:M,y,size:11,font});y-=LS;}
+      y-=6;
+    }
+    y-=10;
+  }
+  return await doc.save();
+}
+el('go').addEventListener('click',async()=>{
+  try{
+    setStatus('Converting…');
+    const name=file.name.toLowerCase();
+    const buf=await readBuf(file);
+    let sections=[];
+    if(name.endsWith('.docx')){
+      const r=await mammoth.extractRawText({arrayBuffer:buf});
+      sections=[{title:file.name,text:r.value}];
+    }else if(name.endsWith('.xlsx')){
+      const wb=XLSX.read(buf,{type:'array'});
+      for(const sn of wb.SheetNames){
+        sections.push({title:'Sheet: '+sn,text:XLSX.utils.sheet_to_csv(wb.Sheets[sn])});
+      }
+      if(!sections.length)throw new Error('No sheets found in this .xlsx file.');
+    }else if(name.endsWith('.pptx')){
+      sections=await textFromPptx(buf);
+    }else if(/\.(txt|md|csv)$/.test(name)){
+      sections=[{title:file.name,text:new TextDecoder().decode(buf)}];
+    }else throw new Error('Unsupported file type. Use .docx, .xlsx, .pptx, .txt, .md or .csv.');
+    const saved=await buildPdf(sections);
+    download(saved,file.name.replace(/\.[^.]+$/,'')+'.pdf','application/pdf');
+    setStatus('Done — converted to PDF ('+fmtBytes(saved.length)+', text-based; formatting not preserved).',false,true);
+  }catch(e){setStatus('Error: '+e.message,true);}
+});
+</script>
+</body>
+</html>
