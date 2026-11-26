@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF to Images Online Free — Convert PDF Pages to PNG | VQ PDF Tools</title>
+<meta name="description" content="Convert PDF to images online for free. Turn every PDF page into a PNG image in your browser. Files never leave your device — no upload, no sign-up.">
+<meta name="google-adsense-account" content="ca-pub-2902639928261996">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2902639928261996" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/common.js"></script>
+</head>
+<body>
+<header class="site"><a class="brand" href="./">VQ <span>PDF Tools</span></a>
+<nav><a href="./">All tools</a><a href="images-to-pdf.html">Images to PDF</a><a href="extract-text.html">Extract Text</a><a href="merge-pdf.html">Merge</a></nav></header>
+<h1>PDF to Images</h1>
+<p class="sub">Convert every page of a PDF into a PNG image — useful for sharing a page on WhatsApp, or pulling a figure out of a report.</p>
+<div class="privacy"><b>🔒 Private:</b> files never leave your device — conversion happens 100% in your browser.</div>
+<div class="drop" id="drop">Drag a PDF here, or <input type="file" id="file" accept="application/pdf"></div>
+<p id="info"></p>
+<label>Image quality
+<select id="scale"><option value="1.5">Standard (1.5×)</option><option value="2" selected>High (2×)</option><option value="3">Very high (3× — slower)</option></select></label>
+<button id="go" disabled>Convert to PNG</button>
+<p id="status"></p>
+<div class="adslot"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-2902639928261996" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></div>
+<h2>How to convert PDF pages to images</h2>
+<p>Upload a PDF, pick a quality level and click <b>Convert to PNG</b>. Each page downloads as its own PNG file, named with its page number. Higher quality means sharper text but bigger files — 2× is the right balance for most pages.</p>
+<div class="faq"><h2>FAQ</h2>
+<details><summary>What format are the images?</summary><p>PNG, one file per page. PNG keeps text sharp and works everywhere.</p></details>
+<details><summary>Can I convert only one page?</summary><p>Enter a single page range in the box — or convert all pages and keep the one you need.</p></details>
+</div>
+<footer>Free tool by <a href="https://visionquantech.com/">VisionQuantech</a> · <a href="./">All PDF tools</a></footer>
+<script type="module">
+import * as pdfjs from './vendor/pdfjs/pdf.min.mjs';
+pdfjs.GlobalWorkerOptions.workerSrc='./vendor/pdfjs/pdf.worker.min.mjs';
+let file=null,doc=null;
+const drop=el('drop'),fi=el('file');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');setFile(e.dataTransfer.files[0]);});
+fi.addEventListener('change',()=>setFile(fi.files[0]));
+async function setFile(f){
+  if(!f)return;file=f;
+  try{
+    const data=await readBuf(f);
+    doc=await pdfjs.getDocument({data}).promise;
+    el('info').textContent=f.name+' — '+doc.numPages+' pages, '+fmtBytes(f.size);
+    el('go').disabled=false;setStatus('');
+  }catch(e){setStatus('Error: '+e.message,true);}
+}
+el('go').addEventListener('click',async()=>{
+  try{
+    setStatus('Rendering '+doc.numPages+' page(s)…');
+    const scale=parseFloat(el('scale').value);
+    const base=file.name.replace(/\.pdf$/i,'');
+    for(let i=1;i<=doc.numPages;i++){
+      const page=await doc.getPage(i);
+      const vp=page.getViewport({scale});
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.floor(vp.width);canvas.height=Math.floor(vp.height);
+      await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
+      const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
+      download(blob,base+'-page-'+i+'.png','image/png');
+      setStatus('Rendered page '+i+' of '+doc.numPages+'…');
+      await new Promise(r=>setTimeout(r,200));
+    }
+    setStatus('Done — '+doc.numPages+' PNG image(s) downloaded.',false,true);
+  }catch(e){setStatus('Error: '+e.message,true);}
+});
+</script>
+</body>
+</html>
