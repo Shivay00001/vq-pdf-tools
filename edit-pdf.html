@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Edit PDF Online Free — Add Text to a PDF | VQ PDF Tools</title>
+<meta name="description" content="Edit a PDF online for free. Add text to any page of a PDF — names, dates, notes — in your browser. Files never leave your device — no upload, no sign-up.">
+<meta name="google-adsense-account" content="ca-pub-2902639928261996">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2902639928261996" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="assets/style.css">
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="assets/common.js"></script>
+</head>
+<body>
+<header class="site"><a class="brand" href="./">VQ <span>PDF Tools</span></a>
+<nav><a href="./">All tools</a><a href="sign-pdf.html">Sign</a><a href="watermark-pdf.html">Watermark</a><a href="redact-pdf.html">Redact</a></nav></header>
+<h1>Edit PDF — Add Text</h1>
+<p class="sub">Type text onto any page of a PDF. Fill in a name, a date, a note — without installing anything.</p>
+<div class="privacy"><b>🔒 Private:</b> files never leave your device — editing happens 100% in your browser.</div>
+<div class="drop" id="drop">Drag a PDF here, or <input type="file" id="file" accept="application/pdf"></div>
+<p id="info"></p>
+<label>Page <small>(1-based)</small> <input type="number" id="page" value="1" min="1"></label>
+<label>Text to add <input type="text" id="text" placeholder="e.g. Approved — Shivam Kumar, 26 Nov 2026"></label>
+<label>Position
+<select id="pos"><option value="tl">Top left</option><option value="tc">Top centre</option><option value="tr">Top right</option><option value="c">Centre</option><option value="bl">Bottom left</option><option value="bc" selected>Bottom centre</option><option value="br">Bottom right</option></select></label>
+<label>Font size <input type="number" id="size" value="14" min="8" max="72"></label>
+<label>Colour
+<select id="color"><option value="black">Black</option><option value="blue">Blue</option><option value="red">Red</option><option value="grey">Grey</option></select></label>
+<button id="go" disabled>Add Text &amp; Download</button>
+<p id="status"></p>
+<div class="adslot"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-2902639928261996" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></div>
+<h2>How to add text to a PDF</h2>
+<p>Upload the PDF, pick the page, type your text, choose where it goes and click the button. The text is stamped onto the page as real PDF text. Honest limit: this adds new text — it cannot change or delete text that is already in the PDF (that needs a full PDF editor).</p>
+<div class="faq"><h2>FAQ</h2>
+<details><summary>Can I edit existing text in the PDF?</summary><p>No — this tool adds new text on top of a page. Existing text cannot be changed in the browser; cover it with the <a href="redact-pdf.html">Redact</a> tool and add your replacement text here.</p></details>
+<details><summary>Can I add text to several pages at once?</summary><p>Run the tool once per page — each download keeps the previous edits, so chain them: edit page 1, download, then upload that file and edit page 2.</p></details>
+</div>
+<footer>Free tool by <a href="https://visionquantech.com/">VisionQuantech</a> · <a href="./">All PDF tools</a></footer>
+<script>
+let file=null,pageCount=0;
+const drop=el('drop'),fi=el('file');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');setFile(e.dataTransfer.files[0]);});
+fi.addEventListener('change',()=>setFile(fi.files[0]));
+async function setFile(f){
+  if(!f)return;file=f;
+  try{const doc=await loadPdfDoc(await readBuf(f));pageCount=doc.getPageCount();
+    el('info').textContent=f.name+' — '+pageCount+' pages, '+fmtBytes(f.size);
+    el('page').max=pageCount;el('go').disabled=false;setStatus('');
+  }catch(e){setStatus('Error: '+e.message,true);}
+}
+el('go').addEventListener('click',async()=>{
+  try{
+    const txt=el('text').value.trim();
+    if(!txt)throw new Error('Type the text to add first.');
+    const pg=parseInt(el('page').value,10);
+    if(isNaN(pg)||pg<1||pg>pageCount)throw new Error('Page must be 1..'+pageCount);
+    setStatus('Adding text…');
+    const {rgb,StandardFonts}=PDFLib;
+    const doc=await loadPdfDoc(await readBuf(file));
+    const font=await doc.embedFont(StandardFonts.Helvetica);
+    const size=Math.min(72,Math.max(8,parseInt(el('size').value,10)||14));
+    const cols={black:rgb(0,0,0),blue:rgb(0.17,0.36,0.9),red:rgb(0.7,0,0),grey:rgb(0.35,0.35,0.35)};
+    const p=doc.getPage(pg-1);
+    const {width,height}=p.getSize();
+    const tw=font.widthOfTextAtSize(txt,size);
+    const pos=el('pos').value;
+    let x=50,y=height-60;
+    if(pos==='tc'){x=(width-tw)/2;y=height-60;}
+    if(pos==='tr'){x=width-tw-50;y=height-60;}
+    if(pos==='c'){x=(width-tw)/2;y=height/2;}
+    if(pos==='bl'){x=50;y=40;}
+    if(pos==='bc'){x=(width-tw)/2;y=40;}
+    if(pos==='br'){x=width-tw-50;y=40;}
+    p.drawText(txt,{x,y,size,font,color:cols[el('color').value]||rgb(0,0,0)});
+    const saved=await doc.save();
+    download(saved,file.name.replace(/\.pdf$/i,'')+'-edited.pdf','application/pdf');
+    setStatus('Done — text added to page '+pg+', downloaded.',false,true);
+  }catch(e){setStatus('Error: '+e.message,true);}
+});
+</script>
+</body>
+</html>
