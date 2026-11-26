@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign PDF Online Free — Draw Your Signature on a PDF | VQ PDF Tools</title>
+<meta name="description" content="Sign a PDF online for free. Draw your signature with mouse or finger and place it on any page. Files never leave your device — no upload, no sign-up.">
+<meta name="google-adsense-account" content="ca-pub-2902639928261996">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2902639928261996" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="assets/style.css">
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="assets/common.js"></script>
+<style>#sig{border:1px solid #b9c2d0;border-radius:8px;background:#fff;touch-action:none;cursor:crosshair}</style>
+</head>
+<body>
+<header class="site"><a class="brand" href="./">VQ <span>PDF Tools</span></a>
+<nav><a href="./">All tools</a><a href="edit-pdf.html">Edit PDF</a><a href="watermark-pdf.html">Watermark</a><a href="merge-pdf.html">Merge</a></nav></header>
+<h1>Sign PDF</h1>
+<p class="sub">Draw your signature below, pick the page and position, and it is stamped onto the PDF.</p>
+<div class="privacy"><b>🔒 Private:</b> files never leave your device — signing happens 100% in your browser.</div>
+<div class="drop" id="drop">Drag a PDF here, or <input type="file" id="file" accept="application/pdf"></div>
+<p id="info"></p>
+<label>Draw your signature <small>(mouse or finger)</small></label>
+<canvas id="sig" width="480" height="160"></canvas><br>
+<button class="secondary" id="clear">Clear signature</button>
+<label>Page <small>(1-based)</small> <input type="number" id="page" value="1" min="1"></label>
+<label>Position
+<select id="pos"><option value="bl" selected>Bottom left</option><option value="bc">Bottom centre</option><option value="br">Bottom right</option><option value="tr">Top right</option></select></label>
+<label>Signature width <small>(px on page)</small> <input type="number" id="w" value="180" min="60" max="400"></label>
+<button id="go" disabled>Sign PDF &amp; Download</button>
+<p id="status"></p>
+<div class="adslot"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-2902639928261996" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></div>
+<h2>How to sign a PDF</h2>
+<p>Upload the PDF, draw your signature in the box, choose the page and where it should sit, and download the signed file. The signature is embedded as an image on the page. Honest note: this is a drawn signature image — it is not a certified digital signature (the cryptographic kind); for legal filings that require a certified signature, use a licensed e-sign service.</p>
+<div class="faq"><h2>FAQ</h2>
+<details><summary>Is a drawn signature legally valid?</summary><p>In many everyday cases (acceptance letters, internal approvals) yes — but it is an image, not a cryptographic digital signature. Check what the receiving party accepts.</p></details>
+<details><summary>Can I sign multiple pages?</summary><p>Sign one page, download, then upload the signed file and sign the next page — edits chain.</p></details>
+</div>
+<footer>Free tool by <a href="https://visionquantech.com/">VisionQuantech</a> · <a href="./">All PDF tools</a></footer>
+<script>
+let file=null,pageCount=0,drawn=false;
+const drop=el('drop'),fi=el('file');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');setFile(e.dataTransfer.files[0]);});
+fi.addEventListener('change',()=>setFile(fi.files[0]));
+async function setFile(f){
+  if(!f)return;file=f;
+  try{const doc=await loadPdfDoc(await readBuf(f));pageCount=doc.getPageCount();
+    el('info').textContent=f.name+' — '+pageCount+' pages, '+fmtBytes(f.size);
+    el('page').max=pageCount;el('go').disabled=false;setStatus('');
+  }catch(e){setStatus('Error: '+e.message,true);}
+}
+const cv=el('sig'),ctx=cv.getContext('2d');
+ctx.lineWidth=2.5;ctx.lineCap='round';ctx.strokeStyle='#0A1428';
+let drawing=false,last=null;
+function pt(e){const r=cv.getBoundingClientRect();const t=e.touches?e.touches[0]:e;return [t.clientX-r.left,t.clientY-r.top];}
+cv.addEventListener('pointerdown',e=>{drawing=true;last=pt(e);cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{if(!drawing)return;const p=pt(e);ctx.beginPath();ctx.moveTo(last[0],last[1]);ctx.lineTo(p[0],p[1]);ctx.stroke();last=p;drawn=true;});
+cv.addEventListener('pointerup',()=>{drawing=false;});
+el('clear').addEventListener('click',()=>{ctx.clearRect(0,0,cv.width,cv.height);drawn=false;});
+el('go').addEventListener('click',async()=>{
+  try{
+    if(!drawn)throw new Error('Draw your signature in the box first.');
+    const pg=parseInt(el('page').value,10);
+    if(isNaN(pg)||pg<1||pg>pageCount)throw new Error('Page must be 1..'+pageCount);
+    setStatus('Signing…');
+    const pngBytes=await new Promise(res=>cv.toBlob(b=>{const r=new FileReader();r.onload=()=>res(new Uint8Array(r.result));r.readAsArrayBuffer(b);},'image/png'));
+    const doc=await loadPdfDoc(await readBuf(file));
+    const img=await doc.embedPng(pngBytes);
+    const p=doc.getPage(pg-1);
+    const {width,height}=p.getSize();
+    const w=Math.min(400,Math.max(60,parseInt(el('w').value,10)||180));
+    const h=w*(cv.height/cv.width);
+    const pos=el('pos').value;
+    let x=50,y=60;
+    if(pos==='bc'){x=(width-w)/2;y=60;}
+    if(pos==='br'){x=width-w-50;y=60;}
+    if(pos==='tr'){x=width-w-50;y=height-h-50;}
+    p.drawImage(img,{x,y,width:w,height:h});
+    const saved=await doc.save();
+    download(saved,file.name.replace(/\.pdf$/i,'')+'-signed.pdf','application/pdf');
+    setStatus('Done — signed page '+pg+', downloaded.',false,true);
+  }catch(e){setStatus('Error: '+e.message,true);}
+});
+</script>
+</body>
+</html>
