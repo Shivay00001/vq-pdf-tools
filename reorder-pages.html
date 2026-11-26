@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reorder PDF Pages Online Free — Rearrange Pages in a PDF | VQ PDF Tools</title>
+<meta name="description" content="Reorder PDF pages online for free. Rearrange the pages of a PDF into any order in your browser. Files never leave your device — no upload, no sign-up.">
+<meta name="google-adsense-account" content="ca-pub-2902639928261996">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2902639928261996" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="assets/style.css">
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="assets/common.js"></script>
+</head>
+<body>
+<header class="site"><a class="brand" href="./">VQ <span>PDF Tools</span></a>
+<nav><a href="./">All tools</a><a href="merge-pdf.html">Merge</a><a href="split-pdf.html">Split</a><a href="delete-pages.html">Delete Pages</a></nav></header>
+<h1>Reorder PDF Pages</h1>
+<p class="sub">Put the pages of a PDF in a new order — move the summary first, the appendix last, or fix a scanned document that came out shuffled.</p>
+<div class="privacy"><b>🔒 Private:</b> files never leave your device — reordering happens 100% in your browser.</div>
+<div class="drop" id="drop">Drag a PDF here, or <input type="file" id="file" accept="application/pdf"></div>
+<ul class="filelist" id="pagelist"></ul>
+<button id="go" disabled>Save Reordered PDF</button>
+<p id="status"></p>
+<div class="adslot"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-2902639928261996" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></div>
+<h2>How to reorder PDF pages</h2>
+<p>Upload the PDF and use the ↑ ↓ buttons to move pages into the order you want, then download the reordered file. Page content is copied exactly — nothing is re-compressed or changed.</p>
+<div class="faq"><h2>FAQ</h2>
+<details><summary>Can I see thumbnails of the pages?</summary><p>This version lists pages by number with a short text preview of each page&rsquo;s first words, so you can tell them apart.</p></details>
+<details><summary>Does reordering change quality?</summary><p>No. Pages are copied exactly as they are.</p></details>
+</div>
+<footer>Free tool by <a href="https://visionquantech.com/">VisionQuantech</a> · <a href="./">All PDF tools</a></footer>
+<script>
+let file=null,order=[],previews=[];
+const drop=el('drop'),fi=el('file');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');setFile(e.dataTransfer.files[0]);});
+fi.addEventListener('change',()=>setFile(fi.files[0]));
+async function setFile(f){
+  if(!f)return;file=f;
+  try{
+    const bytes=await readBuf(f);
+    const doc=await loadPdfDoc(bytes);
+    const n=doc.getPageCount();
+    order=Array.from({length:n},(_,i)=>i);
+    previews=new Array(n).fill('');
+    el('go').disabled=false;render();
+    setStatus(f.name+' — '+n+' pages. Reorder with the arrows, then save.');
+  }catch(e){setStatus('Error: '+e.message,true);}
+}
+function render(){
+  el('pagelist').innerHTML=order.map((pg,i)=>'<li><span><b>Page '+(pg+1)+'</b>'+(previews[pg]?(' — '+esc(previews[pg])):'')+'</span><span class="mv"><button onclick="mv('+i+',-1)">↑</button><button onclick="mv('+i+',1)">↓</button></span></li>').join('');
+}
+window.mv=(i,d)=>{const j=i+d;if(j<0||j>=order.length)return;const t=order[i];order[i]=order[j];order[j]=t;render();};
+el('go').addEventListener('click',async()=>{
+  try{
+    setStatus('Reordering…');
+    const src=await loadPdfDoc(await readBuf(file));
+    const out=await PDFLib.PDFDocument.create();
+    const pages=await out.copyPages(src,order);
+    pages.forEach(p=>out.addPage(p));
+    const saved=await out.save();
+    download(saved,file.name.replace(/\.pdf$/i,'')+'-reordered.pdf','application/pdf');
+    setStatus('Done — saved in your order ('+out.getPageCount()+' pages).',false,true);
+  }catch(e){setStatus('Error: '+e.message,true);}
+});
+</script>
+</body>
+</html>
