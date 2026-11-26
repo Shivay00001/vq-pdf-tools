@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repair PDF Online Free — Fix a Damaged or Corrupt PDF | VQ PDF Tools</title>
+<meta name="description" content="Repair a PDF online for free. Rebuild a damaged PDF by re-saving it cleanly in your browser. Files never leave your device — no upload, no sign-up.">
+<meta name="google-adsense-account" content="ca-pub-2902639928261996">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2902639928261996" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="assets/style.css">
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="assets/common.js"></script>
+</head>
+<body>
+<header class="site"><a class="brand" href="./">VQ <span>PDF Tools</span></a>
+<nav><a href="./">All tools</a><a href="compress-pdf.html">Compress</a><a href="merge-pdf.html">Merge</a><a href="split-pdf.html">Split</a></nav></header>
+<h1>Repair PDF</h1>
+<p class="sub">A PDF that won&rsquo;t open, shows errors, or came from a crashed download? Rebuild it by re-saving it cleanly.</p>
+<div class="privacy"><b>🔒 Private:</b> files never leave your device — repair happens 100% in your browser.</div>
+<div class="drop" id="drop">Drag a PDF here, or <input type="file" id="file" accept="application/pdf"></div>
+<p id="info"></p>
+<button id="go" disabled>Repair PDF</button>
+<p id="status"></p>
+<div class="adslot"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-2902639928261996" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></div>
+<h2>How PDF repair works here</h2>
+<p>The tool reads your PDF&rsquo;s pages and rebuilds the file from scratch with a clean structure — broken cross-reference tables and leftover junk from interrupted downloads are dropped. Honest limit: if the file&rsquo;s page data itself is destroyed (truncated download, overwritten bytes), no browser tool can recover it — you need the original file again. Password-protected PDFs cannot be repaired here.</p>
+<div class="faq"><h2>FAQ</h2>
+<details><summary>What kind of damage can it fix?</summary><p>Broken file structure, bad cross-references, junk after the last page, and files some readers reject. It cannot restore missing or overwritten page content.</p></details>
+<details><summary>Will my PDF look the same after repair?</summary><p>Yes — pages are copied exactly; only the file structure is rebuilt.</p></details>
+</div>
+<footer>Free tool by <a href="https://visionquantech.com/">VisionQuantech</a> · <a href="./">All PDF tools</a></footer>
+<script>
+let file=null;
+const drop=el('drop'),fi=el('file');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');setFile(e.dataTransfer.files[0]);});
+fi.addEventListener('change',()=>setFile(fi.files[0]));
+function setFile(f){if(!f)return;file=f;el('info').textContent=f.name+' — '+fmtBytes(f.size);el('go').disabled=false;setStatus('');}
+el('go').addEventListener('click',async()=>{
+  try{
+    setStatus('Rebuilding…');
+    const bytes=await readBuf(file);
+    let src;
+    try{src=await PDFLib.PDFDocument.load(bytes,{ignoreEncryption:false});}
+    catch(e){throw new Error('This file cannot be read at all ('+e.message+'). Its page data is likely destroyed — try the original file again.');}
+    const out=await PDFLib.PDFDocument.create();
+    const pages=await out.copyPages(src,src.getPageIndices());
+    pages.forEach(p=>out.addPage(p));
+    const saved=await out.save({useObjectStreams:true});
+    download(saved,file.name.replace(/\.pdf$/i,'')+'-repaired.pdf','application/pdf');
+    setStatus('Done — rebuilt '+out.getPageCount()+' page(s): '+fmtBytes(bytes.length)+' → '+fmtBytes(saved.length)+'.',false,true);
+  }catch(e){setStatus('Error: '+e.message,true);}
+});
+</script>
+</body>
+</html>
