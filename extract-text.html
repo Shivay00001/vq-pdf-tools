@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extract Text from PDF Online Free — Copy PDF Text to TXT | VQ PDF Tools</title>
+<meta name="description" content="Extract text from a PDF online for free. Copy all text out of a PDF into plain text you can edit or search. Files never leave your device — no upload, no sign-up.">
+<meta name="google-adsense-account" content="ca-pub-2902639928261996">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2902639928261996" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/common.js"></script>
+</head>
+<body>
+<header class="site"><a class="brand" href="./">VQ <span>PDF Tools</span></a>
+<nav><a href="./">All tools</a><a href="pdf-to-images.html">PDF to Images</a><a href="merge-pdf.html">Merge</a><a href="compress-pdf.html">Compress</a></nav></header>
+<h1>Extract Text from PDF</h1>
+<p class="sub">Pull all the text out of a PDF into plain text — ready to copy, search or paste into a document.</p>
+<div class="privacy"><b>🔒 Private:</b> files never leave your device — extraction happens 100% in your browser.</div>
+<div class="drop" id="drop">Drag a PDF here, or <input type="file" id="file" accept="application/pdf"></div>
+<p id="info"></p>
+<button id="go" disabled>Extract Text</button>
+<p id="status"></p>
+<textarea id="out" placeholder="Extracted text will appear here…" readonly style="display:none"></textarea>
+<button id="dl" style="display:none">Download as .txt</button>
+<div class="adslot"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-2902639928261996" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></div>
+<h2>How to extract text from a PDF</h2>
+<p>Upload a PDF and click <b>Extract Text</b>. The text of every page appears below, separated by page, and you can download it as a .txt file. It works on PDFs with a real text layer — Word exports, invoices, reports. Honest limit: a scanned image-only PDF has no text to extract; for those, OCR is needed, which this tool does not do.</p>
+<div class="faq"><h2>FAQ</h2>
+<details><summary>Why is my extracted text empty?</summary><p>Your PDF is probably a scanned image with no text layer. This tool reads embedded text only — it cannot OCR images.</p></details>
+<details><summary>Is the formatting preserved?</summary><p>Plain text only — fonts, columns and tables are flattened into readable lines.</p></details>
+</div>
+<footer>Free tool by <a href="https://visionquantech.com/">VisionQuantech</a> · <a href="./">All PDF tools</a></footer>
+<script type="module">
+import * as pdfjs from './vendor/pdfjs/pdf.min.mjs';
+pdfjs.GlobalWorkerOptions.workerSrc='./vendor/pdfjs/pdf.worker.min.mjs';
+let file=null,text='';
+const drop=el('drop'),fi=el('file');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');setFile(e.dataTransfer.files[0]);});
+fi.addEventListener('change',()=>setFile(fi.files[0]));
+async function setFile(f){
+  if(!f)return;file=f;
+  el('info').textContent=f.name+' — '+fmtBytes(f.size);
+  el('go').disabled=false;setStatus('');
+  el('out').style.display='none';el('dl').style.display='none';
+}
+el('go').addEventListener('click',async()=>{
+  try{
+    setStatus('Extracting text…');
+    const data=await readBuf(file);
+    const doc=await pdfjs.getDocument({data}).promise;
+    const parts=[];
+    for(let i=1;i<=doc.numPages;i++){
+      const page=await doc.getPage(i);
+      const tc=await page.getTextContent();
+      const line=tc.items.map(it=>it.str).join(' ');
+      parts.push('--- Page '+i+' ---\n'+line);
+      setStatus('Reading page '+i+' of '+doc.numPages+'…');
+    }
+    text=parts.join('\n\n');
+    const ta=el('out');ta.value=text;ta.style.display='block';el('dl').style.display='inline-block';
+    setStatus('Done — '+text.length.toLocaleString()+' characters from '+doc.numPages+' page(s).'+(text.trim().length<20?' (Almost no text found — this PDF may be a scanned image.)':''),false,true);
+  }catch(e){setStatus('Error: '+e.message,true);}
+});
+el('dl').addEventListener('click',()=>{
+  download(new Blob([text],{type:'text/plain'}),file.name.replace(/\.pdf$/i,'')+'.txt','text/plain');
+});
+</script>
+</body>
+</html>
