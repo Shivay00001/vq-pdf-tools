@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redact PDF Online Free — Black Out Sensitive Text | VQ PDF Tools</title>
+<meta name="description" content="Redact a PDF online for free. Black out names, numbers or words on every page in your browser. Files never leave your device — no upload, no sign-up.">
+<meta name="google-adsense-account" content="ca-pub-2902639928261996">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2902639928261996" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="assets/style.css">
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="assets/common.js"></script>
+</head>
+<body>
+<header class="site"><a class="brand" href="./">VQ <span>PDF Tools</span></a>
+<nav><a href="./">All tools</a><a href="edit-pdf.html">Edit PDF</a><a href="delete-pages.html">Delete Pages</a><a href="merge-pdf.html">Merge</a></nav></header>
+<h1>Redact PDF</h1>
+<p class="sub">Black out sensitive words — names, phone numbers, account numbers — everywhere they appear in the PDF.</p>
+<div class="privacy"><b>🔒 Private:</b> files never leave your device — redaction happens 100% in your browser.</div>
+<div class="drop" id="drop">Drag a PDF here, or <input type="file" id="file" accept="application/pdf"></div>
+<p id="info"></p>
+<label>Words to black out <small>(one per line — matched case-insensitively)</small>
+<textarea id="terms" rows="3" placeholder="Shivam Kumar&#10;98765 43210"></textarea></label>
+<button id="go" disabled>Redact &amp; Download</button>
+<p id="status"></p>
+<div class="adslot"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-2902639928261996" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></div>
+<h2>How to redact a PDF</h2>
+<p>Upload the PDF, list the words or numbers to hide (one per line), and download the redacted file. Every match is covered with a solid black box. Honest limit: this is <b>visual redaction</b> — the text underneath is covered, not cryptographically removed from the file. For court-grade redaction that strips the text layer entirely, use a desktop tool (e.g. Adobe Acrobat Pro). For everyday sharing — hiding a phone number before forwarding a document — this is exactly what you need.</p>
+<div class="faq"><h2>FAQ</h2>
+<details><summary>Does it redact scanned image PDFs?</summary><p>No — scanned pages are images with no text layer, so there is nothing to match. Use the <a href="edit-pdf.html">Edit PDF</a> tool&rsquo;s black boxes instead (draw over the area), or re-scan with the details covered.</p></details>
+<details><summary>Can I redact a whole page?</summary><p>Yes — use <a href="delete-pages.html">Delete Pages</a> to remove the page entirely.</p></details>
+</div>
+<footer>Free tool by <a href="https://visionquantech.com/">VisionQuantech</a> · <a href="./">All PDF tools</a></footer>
+<script type="module">
+import * as pdfjs from './vendor/pdfjs/pdf.min.mjs';
+pdfjs.GlobalWorkerOptions.workerSrc='./vendor/pdfjs/pdf.worker.min.mjs';
+let file=null;
+const drop=el('drop'),fi=el('file');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');setFile(e.dataTransfer.files[0]);});
+fi.addEventListener('change',()=>setFile(fi.files[0]));
+async function setFile(f){
+  if(!f)return;file=f;
+  try{const doc=await loadPdfDoc(await readBuf(f));
+    el('info').textContent=f.name+' — '+doc.getPageCount()+' pages, '+fmtBytes(f.size);
+    el('go').disabled=false;setStatus('');
+  }catch(e){setStatus('Error: '+e.message,true);}
+}
+el('go').addEventListener('click',async()=>{
+  try{
+    const terms=el('terms').value.split('\n').map(s=>s.trim().toLowerCase()).filter(Boolean);
+    if(!terms.length)throw new Error('Enter at least one word to black out.');
+    setStatus('Finding matches…');
+    const data=await readBuf(file);
+    const jdoc=await pdfjs.getDocument({data}).promise;
+    const {rgb}=PDFLib;
+    const doc=await loadPdfDoc(data);
+    let hits=0;
+    for(let i=1;i<=jdoc.numPages;i++){
+      const page=await jdoc.getPage(i);
+      const tc=await page.getTextContent();
+      const p=doc.getPage(i-1);
+      const ph=p.getHeight();
+      for(const it of tc.items){
+        const s=(it.str||'').toLowerCase();
+        if(!terms.some(t=>s.includes(t)))continue;
+        const tr=it.transform;
+        const x=tr[4],yBase=tr[5];
+        const w=it.width||50,h=it.height||12;
+        p.drawRectangle({x:x-1,y:yBase-h*0.25,width:w+2,height:h*1.25,color:rgb(0,0,0)});
+        hits++;
+      }
+      setStatus('Page '+i+' of '+jdoc.numPages+'…');
+    }
+    if(!hits)throw new Error('No matches found for those words in this PDF.');
+    const saved=await doc.save();
+    download(saved,file.name.replace(/\.pdf$/i,'')+'-redacted.pdf','application/pdf');
+    setStatus('Done — blacked out '+hits+' match(es), downloaded.',false,true);
+  }catch(e){setStatus('Error: '+e.message,true);}
+});
+</script>
+</body>
+</html>
