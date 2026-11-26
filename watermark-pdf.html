@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add Watermark &amp; Page Numbers to PDF Online Free | VQ PDF Tools</title>
+<meta name="description" content="Add a text watermark or page numbers to a PDF online for free. Stamp CONFIDENTIAL, DRAFT or your name across every page, or number pages. Files never leave your device.">
+<meta name="google-adsense-account" content="ca-pub-2902639928261996">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2902639928261996" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="assets/style.css">
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="assets/common.js"></script>
+</head>
+<body>
+<header class="site"><a class="brand" href="./">VQ <span>PDF Tools</span></a>
+<nav><a href="./">All tools</a><a href="merge-pdf.html">Merge</a><a href="rotate-pdf.html">Rotate</a><a href="delete-pages.html">Delete Pages</a></nav></header>
+<h1>Watermark &amp; Page Numbers</h1>
+<p class="sub">Stamp a text watermark (like CONFIDENTIAL or DRAFT) diagonally across every page, add page numbers, or do both.</p>
+<div class="privacy"><b>🔒 Private:</b> files never leave your device — stamping happens 100% in your browser.</div>
+<div class="drop" id="drop">Drag a PDF here, or <input type="file" id="file" accept="application/pdf"></div>
+<p id="info"></p>
+<label><input type="checkbox" id="wmOn" checked style="width:auto"> Add watermark</label>
+<label>Watermark text <input type="text" id="wmText" value="CONFIDENTIAL"></label>
+<label>Watermark opacity <small>(0.1 faint – 0.5 strong)</small>
+<input type="number" id="wmOp" value="0.25" min="0.1" max="0.5" step="0.05"></label>
+<label><input type="checkbox" id="pgOn" checked style="width:auto"> Add page numbers</label>
+<label>Page number format
+<select id="pgFmt"><option value="n">Page 3</option><option value="n-of-n">Page 3 of 12</option></select></label>
+<button id="go" disabled>Apply to PDF</button>
+<p id="status"></p>
+<div class="adslot"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-2902639928261996" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></div>
+<h2>How to watermark a PDF</h2>
+<p>Upload the PDF, type your watermark text — <b>CONFIDENTIAL</b>, <b>DRAFT</b>, your company name — and choose whether to add page numbers too. The watermark is drawn diagonally across the centre of every page at low opacity, so the content stays readable. Use it before sharing a draft, a quote or a report outside your team.</p>
+<div class="faq"><h2>FAQ</h2>
+<details><summary>Can the watermark be removed later?</summary><p>A text watermark drawn onto the page is part of the PDF content — it cannot be cleanly removed by a reader. Keep an unstamped original.</p></details>
+<details><summary>Where do page numbers appear?</summary><p>Centred at the bottom of every page, in small grey text.</p></details>
+</div>
+<footer>Free tool by <a href="https://visionquantech.com/">VisionQuantech</a> · <a href="./">All PDF tools</a></footer>
+<script>
+let file=null,pageCount=0;
+const drop=el('drop'),fi=el('file');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');setFile(e.dataTransfer.files[0]);});
+fi.addEventListener('change',()=>setFile(fi.files[0]));
+async function setFile(f){
+  if(!f)return;file=f;
+  try{const doc=await loadPdfDoc(await readBuf(f));pageCount=doc.getPageCount();
+    el('info').textContent=f.name+' — '+pageCount+' pages, '+fmtBytes(f.size);
+    el('go').disabled=false;setStatus('');
+  }catch(e){setStatus('Error: '+e.message,true);}
+}
+el('go').addEventListener('click',async()=>{
+  try{
+    const wmOn=el('wmOn').checked,pgOn=el('pgOn').checked;
+    if(!wmOn&&!pgOn)throw new Error('Tick watermark or page numbers (or both).');
+    setStatus('Stamping…');
+    const {rgb,degrees,StandardFonts}=PDFLib;
+    const doc=await loadPdfDoc(await readBuf(file));
+    const font=await doc.embedFont(StandardFonts.HelveticaBold);
+    const wmText=el('wmText').value||'CONFIDENTIAL';
+    const op=Math.min(0.5,Math.max(0.1,parseFloat(el('wmOp').value)||0.25));
+    const pages=doc.getPages();
+    pages.forEach((p,i)=>{
+      const {width,height}=p.getSize();
+      if(wmOn){
+        const size=Math.min(72,width*0.09);
+        const tw=font.widthOfTextAtSize(wmText,size);
+        p.drawText(wmText,{x:(width-tw)/2,y:height/2,rotate:degrees(45),size,font,color:rgb(0.6,0.6,0.6),opacity:op});
+      }
+      if(pgOn){
+        const label=el('pgFmt').value==='n-of-n'?('Page '+(i+1)+' of '+pages.length):('Page '+(i+1));
+        const size=10;
+        p.drawText(label,{x:(width-font.widthOfTextAtSize(label,size))/2,y:20,size,font,color:rgb(0.35,0.35,0.35)});
+      }
+    });
+    const saved=await doc.save();
+    download(saved,file.name.replace(/\.pdf$/i,'')+'-stamped.pdf','application/pdf');
+    setStatus('Done — stamped '+pages.length+' page(s), downloaded.',false,true);
+  }catch(e){setStatus('Error: '+e.message,true);}
+});
+</script>
+</body>
+</html>
