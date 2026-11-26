@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merge PDF Online Free — Combine Multiple PDFs into One | VQ PDF Tools</title>
+<meta name="description" content="Merge PDF files online for free. Combine 2 or more PDFs into one document in your chosen order, with optional page ranges. Files never leave your device — no upload, no sign-up.">
+<meta name="google-adsense-account" content="ca-pub-2902639928261996">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2902639928261996" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="assets/style.css">
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="assets/common.js"></script>
+</head>
+<body>
+<header class="site"><a class="brand" href="./">VQ <span>PDF Tools</span></a>
+<nav><a href="./">All tools</a><a href="split-pdf.html">Split</a><a href="compress-pdf.html">Compress</a><a href="images-to-pdf.html">Images to PDF</a></nav></header>
+<h1>Merge PDF</h1>
+<p class="sub">Combine several PDFs into a single PDF, in the order you choose. Page size and orientation of each file are preserved.</p>
+<div class="privacy"><b>🔒 Private:</b> files never leave your device — merging happens 100% in your browser.</div>
+<div class="drop" id="drop">Drag PDFs here, or <input type="file" id="files" accept="application/pdf" multiple></div>
+<ul class="filelist" id="filelist"></ul>
+<label>Page ranges per file <small>(optional — e.g. {"0": "1-3, 5"}; blank = whole file; numbers match the list order)</small>
+<input type="text" id="ranges" placeholder='{"0": "1-3"}'></label>
+<button id="go" disabled>Merge PDFs</button>
+<p id="status"></p>
+<div class="adslot"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-2902639928261996" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></div>
+<h2>How to merge PDFs online</h2>
+<p>Drop two or more PDF files above, drag the list into the right order with the ↑ ↓ buttons, and click <b>Merge PDFs</b>. The merged file downloads immediately. This is the fastest way to combine a scanned marksheet with an application form, join chapters of a report, or bundle invoices into one file for email.</p>
+<div class="faq"><h2>FAQ</h2>
+<details><summary>How many PDFs can I merge at once?</summary><p>Up to 20 files, 50&nbsp;MB total. Larger jobs work better on a desktop browser.</p></details>
+<details><summary>Can I merge only some pages of a file?</summary><p>Yes — use the page-ranges box. Enter ranges like <code>1-3, 5</code> per file number.</p></details>
+<details><summary>Does merging change quality?</summary><p>No. Pages are copied exactly as they are — no re-compression, no quality loss.</p></details>
+</div>
+<footer>Free tool by <a href="https://visionquantech.com/">VisionQuantech</a> · <a href="./">All PDF tools</a></footer>
+<script>
+let picked=[];
+const drop=el('drop'),fi=el('files');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');addFiles(e.dataTransfer.files);});
+fi.addEventListener('change',()=>addFiles(fi.files));
+function addFiles(list){for(const f of list){if(f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf'))picked.push(f);}render();}
+function render(){
+  el('filelist').innerHTML=picked.map((f,i)=>'<li><span>'+esc(f.name)+' ('+fmtBytes(f.size)+')</span><span class="mv"><button onclick="mv('+i+',-1)">↑</button><button onclick="mv('+i+',1)">↓</button><button onclick="rm('+i+')">✕</button></span></li>').join('');
+  el('go').disabled=picked.length<2;
+}
+window.mv=(i,d)=>{const j=i+d;if(j<0||j>=picked.length)return;const t=picked[i];picked[i]=picked[j];picked[j]=t;render();};
+window.rm=i=>{picked.splice(i,1);render();};
+el('go').addEventListener('click',async()=>{
+  try{
+    setStatus('Merging '+picked.length+' files…');
+    let ranges={};const rv=el('ranges').value.trim();
+    if(rv)ranges=JSON.parse(rv);
+    const out=await PDFLib.PDFDocument.create();
+    for(let i=0;i<picked.length;i++){
+      const bytes=await readBuf(picked[i]);
+      const src=await loadPdfDoc(bytes);
+      const idx=parseRanges(ranges[String(i)],src.getPageCount());
+      const pages=await out.copyPages(src,idx);
+      pages.forEach(p=>out.addPage(p));
+    }
+    const saved=await out.save();
+    download(saved,'merged.pdf','application/pdf');
+    setStatus('Done — merged PDF downloaded ('+fmtBytes(saved.length)+', '+out.getPageCount()+' pages).',false,true);
+  }catch(e){setStatus('Error: '+e.message,true);}
+});
+</script>
+</body>
+</html>
